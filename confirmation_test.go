@@ -73,7 +73,7 @@ func TestRenderConfirmation_AllowsFormPostsOnlyToItsOriginAndRedirects(t *testin
 	require.Contains(t, csp, "frame-ancestors 'none'")
 	require.Contains(t, csp, "default-src 'none'")
 	require.Equal(t, "DENY", rec.Header().Get("X-Frame-Options"))
-	require.Equal(t, "no-referrer", rec.Header().Get("Referrer-Policy"))
+	require.Equal(t, "same-origin", rec.Header().Get("Referrer-Policy"))
 	require.Equal(t, "no-store", rec.Header().Get("Cache-Control"))
 }
 
@@ -149,7 +149,6 @@ func TestReadConfirmation_ReturnsDecisionAndFields(t *testing.T) {
 		want    pagekit.Decision
 	}{
 		{name: "continue from own origin", headers: map[string]string{headerOrigin: pageOrigin, headerSite: "same-origin"}, want: pagekit.Continue},
-		{name: "continue with null origin", headers: map[string]string{headerOrigin: "null", headerSite: "same-origin"}, want: pagekit.Continue},
 		{name: "continue without fetch headers", headers: nil, want: pagekit.Continue},
 		{name: "cancel", headers: map[string]string{headerOrigin: pageOrigin}, want: pagekit.Cancel},
 	}
@@ -178,6 +177,9 @@ func TestReadConfirmation_RefusesForgedOrMalformedPosts(t *testing.T) {
 		}},
 		{name: "another origin", request: func() *http.Request {
 			return postConfirmation(url.Values{pagekit.DecisionField: decisionContinue}, map[string]string{headerOrigin: "https://evil.example"})
+		}},
+		{name: "null origin", request: func() *http.Request {
+			return postConfirmation(url.Values{pagekit.DecisionField: decisionContinue}, map[string]string{headerOrigin: "null"})
 		}},
 		{name: "cross-site fetch", request: func() *http.Request {
 			return postConfirmation(url.Values{pagekit.DecisionField: decisionContinue}, map[string]string{headerOrigin: "null", headerSite: "cross-site"})

@@ -38,9 +38,9 @@ type Confirmation struct {
 	// CancelLabel labels the button that declines. It defaults to "Cancel".
 	CancelLabel string
 	// RedirectOrigins are the origins, such as "https://github.com", that
-	// the response to Continue may redirect the browser to. Browsers apply
-	// the Content Security Policy's form-action to a form's redirects, so an
-	// origin missing here stops the redirect.
+	// the response to Continue may redirect the browser to. Chromium-based
+	// browsers apply the Content Security Policy's form-action to a form
+	// submission's redirects, so an origin missing here stops the redirect.
 	RedirectOrigins []string
 }
 
@@ -100,6 +100,10 @@ func RenderConfirmation(w http.ResponseWriter, c Confirmation) {
 	}
 
 	setSecurityHeaders(w, strings.Replace(contentSecurityPolicy, "form-action 'none'", "form-action "+formAction, 1))
+	// same-origin, not no-referrer: browsers then send the page's origin, not
+	// "null", in the Origin header of its own form post, which
+	// ReadConfirmation requires, and still send no referrer to other origins.
+	w.Header().Set("Referrer-Policy", "same-origin")
 
 	var buf bytes.Buffer
 	err = pageTmpl.Execute(&buf, newPageData(Page{
@@ -126,9 +130,8 @@ func RenderConfirmation(w http.ResponseWriter, c Confirmation) {
 
 // ReadConfirmation reads the form a confirmation page posted. origin is the
 // page's own origin, such as "https://skill-manager.example.com". The request
-// must be a POST whose Origin header, when the browser sends one other than
-// "null", is origin, and whose Sec-Fetch-Site header, when sent, is
-// "same-origin". The decision must be Continue or Cancel. It returns the
+// must be a POST whose Origin header, when sent, is origin ("null" is
+// refused), and whose Sec-Fetch-Site header, when sent, is "same-origin". The decision must be Continue or Cancel. It returns the
 // decision and the posted fields; checking the hidden fields, such as an
 // anti-forgery token, is the caller's job. Every refusal wraps
 // ErrInvalidConfirmation.
@@ -136,9 +139,7 @@ func ReadConfirmation(w http.ResponseWriter, r *http.Request, origin string) (De
 	if r.Method != http.MethodPost {
 		return "", nil, fmt.Errorf("%w: method %s", ErrInvalidConfirmation, r.Method)
 	}
-	// Referrer-Policy no-referrer makes browsers send Origin: null on the
-	// page's own form posts, so null is not a cross-origin signal here.
-	if o := r.Header.Get("Origin"); o != "" && o != "null" && o != origin {
+	if o := r.Header.Get("Origin"); o != "" && o != origin {
 		return "", nil, fmt.Errorf("%w: posted from another origin", ErrInvalidConfirmation)
 	}
 	if site := r.Header.Get("Sec-Fetch-Site"); site != "" && site != "same-origin" {

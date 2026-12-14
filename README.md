@@ -53,7 +53,7 @@ pagekit.RenderConfirmation(w, pagekit.Confirmation{
 })
 ```
 
-Read the answer with `pagekit.ReadConfirmation(w, r, origin)`. It accepts only a POST from the page's own origin (`Origin` and `Sec-Fetch-Site`) with a known decision, and returns the posted fields: checking an anti-forgery token among them is the caller's job. `Action` must be a path on the page's own origin. `RedirectOrigins` lists the origins the response to Continue may redirect to, since browsers apply the page's `form-action` policy to a form's redirects.
+Read the answer with `pagekit.ReadConfirmation(w, r, origin)`. It accepts only a POST from the page's own origin (`Origin` and `Sec-Fetch-Site`; the page sets `Referrer-Policy: same-origin` so browsers send its origin) with a known decision, and returns the posted fields: checking an anti-forgery token among them is the caller's job. `Action` must be a path on the page's own origin. `RedirectOrigins` lists the origins the response to Continue may redirect to, since Chromium-based browsers apply the page's `form-action` policy to a form submission's redirects.
 
 ## Layout
 
