@@ -19,6 +19,18 @@
 {{- with .Content.Message}}
 <p class="message">{{.}}</p>
 {{- end}}
+{{- with .Form}}
+<form class="measure" method="post" action="{{.Action}}">
+{{- range $name, $value := .Fields}}
+<input type="hidden" name="{{$name}}" value="{{$value}}">
+{{- end}}
+<p class="warn">{{.Warning}}</p>
+<div class="actions">
+<button class="btn btn--secondary" type="submit" name="{{.DecisionField}}" value="{{.Cancel}}">{{.CancelLabel}}</button>
+<button class="btn btn--primary" type="submit" name="{{.DecisionField}}" value="{{.Continue}}">{{.ContinueLabel}}</button>
+</div>
+</form>
+{{- end}}
 {{- if or .Content.Detail .Content.Reference}}
 <p class="detail">
 {{- with .Content.Detail}}<code>{{.}}</code>{{end}}

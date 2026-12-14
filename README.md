@@ -21,7 +21,7 @@ What every page has to meet (responsive, light and dark, accessible, no external
 
 ## Status
 
-Early. pagekit renders success and error result pages through `pagekit.Render`. Device-code entry, consent and the files for Dex follow. The survey of existing pages and the plan are tracked in giantswarm/giantswarm#38589.
+Early. pagekit renders success and error result pages through `pagekit.Render`, and confirmation pages through `pagekit.RenderConfirmation`. Device-code entry, consent and the files for Dex follow. The survey of existing pages and the plan are tracked in giantswarm/giantswarm#38589.
 
 ## Usage
 
@@ -37,6 +37,23 @@ pagekit.Render(w, http.StatusBadRequest, pagekit.Page{
 ```
 
 A status of 400 or more shows the page as an error. Pass a callback's OAuth `error` parameter through `pagekit.OAuthErrorCode` before showing it: it keeps only the error codes the specifications define, since anyone can put text of their choosing into a callback URL. `Render` sets a Content Security Policy that allows only the page's own inline stylesheet and `data:` images, so the page loads nothing from the network.
+
+### Confirmation pages
+
+A confirmation page asks the person to confirm an action before the service takes it, such as connecting an account. It posts a form with `decision=continue` or `decision=cancel` and the hidden fields you pass, and needs no JavaScript.
+
+```go
+pagekit.RenderConfirmation(w, pagekit.Confirmation{
+	Heading:         "Connect GitHub?",
+	Summary:         "GitHub will be connected for " + person,
+	Action:          "/connect",
+	Fields:          map[string]string{"state": state, "token": token},
+	ContinueLabel:   "Connect",
+	RedirectOrigins: []string{"https://github.com"},
+})
+```
+
+Read the answer with `pagekit.ReadConfirmation(w, r, origin)`. It accepts only a POST from the page's own origin (`Origin` and `Sec-Fetch-Site`) with a known decision, and returns the posted fields: checking an anti-forgery token among them is the caller's job. `Action` must be a path on the page's own origin. `RedirectOrigins` lists the origins the response to Continue may redirect to, since browsers apply the page's `form-action` policy to a form's redirects.
 
 ## Layout
 

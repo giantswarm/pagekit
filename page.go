@@ -54,9 +54,40 @@ var (
 type pageData struct {
 	Content  Page
 	Error    bool
+	Form     *confirmationForm
 	CSS      template.CSS
 	Logo     template.URL
 	LogoDark template.Srcset
+}
+
+func newPageData(p Page, isError bool, form *confirmationForm) pageData {
+	return pageData{
+		Content:  p,
+		Error:    isError,
+		Form:     form,
+		CSS:      template.CSS(css),         // #nosec G203 -- embedded at build time.
+		Logo:     template.URL(logo),        // #nosec G203 -- embedded at build time.
+		LogoDark: template.Srcset(logoDark), // #nosec G203 -- embedded at build time.
+	}
+}
+
+// setSecurityHeaders sets the headers every page carries, with policy as its
+// Content Security Policy.
+func setSecurityHeaders(w http.ResponseWriter, policy string) {
+	h := w.Header()
+	h.Set("Content-Security-Policy", policy)
+	h.Set("X-Content-Type-Options", "nosniff")
+	// frame-ancestors in the policy covers current browsers; this covers
+	// older ones.
+	h.Set("X-Frame-Options", "DENY")
+	h.Set("Referrer-Policy", "no-referrer")
+	h.Set("Cache-Control", "no-store")
+}
+
+func writeHTML(w http.ResponseWriter, status int, body []byte) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(status)
+	_, _ = w.Write(body)
 }
 
 // Render writes p as an HTML response with the given status code. A status
@@ -74,31 +105,16 @@ func Render(w http.ResponseWriter, status int, p Page) {
 	}
 
 	// Set before rendering, so the fallback error response carries them too.
-	h := w.Header()
-	h.Set("Content-Security-Policy", contentSecurityPolicy)
-	h.Set("X-Content-Type-Options", "nosniff")
-	// frame-ancestors in the policy covers current browsers; this covers
-	// older ones.
-	h.Set("X-Frame-Options", "DENY")
-	h.Set("Referrer-Policy", "no-referrer")
-	h.Set("Cache-Control", "no-store")
+	setSecurityHeaders(w, contentSecurityPolicy)
 
 	var buf bytes.Buffer
-	err := pageTmpl.Execute(&buf, pageData{
-		Content:  p,
-		Error:    isError,
-		CSS:      template.CSS(css),         // #nosec G203 -- embedded at build time.
-		Logo:     template.URL(logo),        // #nosec G203 -- embedded at build time.
-		LogoDark: template.Srcset(logoDark), // #nosec G203 -- embedded at build time.
-	})
+	err := pageTmpl.Execute(&buf, newPageData(p, isError, nil))
 	if err != nil {
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
 
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.WriteHeader(status)
-	_, _ = w.Write(buf.Bytes())
+	writeHTML(w, status, buf.Bytes())
 }
 
 func mustRead(name string) string {
