@@ -25,51 +25,7 @@ Icons are [Lucide](https://lucide.dev) inline SVG: 24×24 viewBox,
 <button class="btn btn--secondary">Cancel</button>
 ```
 
-```css
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 2.9rem;
-  padding: 0 1.5rem;
-  border: 1.5px solid transparent;
-  border-radius: 999px;
-  font: inherit;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  line-height: 1;
-  cursor: pointer;
-  box-sizing: border-box;
-}
-
-.btn--primary {
-  /* background-origin: without it the gradient repeats under the
-     transparent border and a thin line of the opposite end's colour
-     shows at the left and right edges. */
-  background: var(--gradient-cta);
-  background-origin: border-box;
-  color: #fff;
-  transition: filter 0.15s ease;
-}
-
-.btn--primary:hover {
-  filter: brightness(1.08);
-}
-
-/* A muted colour rather than opacity: opacity on the whole element
-   also fades the focus ring, and leaves Cancel with no hover feedback
-   while the primary button has some. */
-.btn--secondary {
-  background: transparent;
-  color: var(--text-muted);
-  border-color: currentColor;
-  transition: color 0.15s ease;
-}
-
-.btn--secondary:hover {
-  color: var(--text);
-}
-```
+The styles are in [`design/page.css`](../design/page.css), where the confirmation page uses them.
 
 ### The primary button does not meet AA, deliberately
 
@@ -384,16 +340,11 @@ identifiers, and both can be long enough to need wrapping.
 ```
 
 The interactive block sits in a narrower column than the prose above it.
-Cancel and the primary action are a two-column grid, so they stay equal
+`.measure`, `.warn` and `.actions` are in [`design/page.css`](../design/page.css), used by the confirmation page. Cancel and the primary action are a two-column grid, so they stay equal
 whatever the labels say. Checkmarks are blue: UI affirmation, not brand
 decoration. Scope strings can be URLs, so they wrap.
 
 ```css
-.measure {
-  width: min(24rem, 100%);
-  margin-inline: auto;
-}
-
 .scopes {
   margin: 1.25rem 0 0;
   padding: 0.25rem 1.1rem;
@@ -423,27 +374,9 @@ decoration. Scope strings can be URLs, so they wrap.
   color: var(--accent-strong);
 }
 
-/* The phishing warning requirement 9 asks for. No opacity — at 0.9 it
-   was 4.0:1, the faintest text on the page, on a safety message. Full
-   strength is 4.93:1, and 500 weight gives it some presence. */
-.warn {
-  margin: 1.1rem 0 0;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  line-height: 1.55;
-  color: var(--text-muted);
-  overflow-wrap: anywhere;
-}
-
 .app {
   font-weight: 600;
   color: var(--text);
 }
 
-.actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
-  margin: 1.5rem 0;
-}
 ```
